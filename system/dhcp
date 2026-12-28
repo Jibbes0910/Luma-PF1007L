@@ -1,0 +1,3 @@
+#!/bin/sh
+until test -d /sys/class/net/wlan0; do sleep 2; done
+exec udhcpc -f -i wlan0 -x hostname:pf1007l -s /lease -t 5 -T 3 -A 8

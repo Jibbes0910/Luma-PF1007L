@@ -1,0 +1,41 @@
+#!/bin/sh
+# BusyBox init runs this in place of its original slideshow. Fallback stays in the initramfs.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export GOMEMLIMIT=108MiB GOMAXPROCS=3
+# Keep console writers, including Dropbear, off the screen owned by Luma.
+for vt in /sys/class/vtconsole/vtcon*;do
+ if grep -q 'frame buffer device' "$vt/name" 2>/dev/null;then
+  echo 0 >"$vt/bind" || :
+ fi
+done
+store=/photos/.luma
+stock(){
+ echo 8 >/sys/class/backlight/backlight/brightness 2>/dev/null || :
+ echo "Stock playback: $1" >/run/luma-fallback
+ exec /bin/slideshow.original --display
+}
+[ ! -e "$store/safe-mode" ] || stock 'safe mode requested'
+[ ! -e /run/luma-fallback ] || stock 'failed earlier this boot'
+echo "Luma launcher ready"
+rm -f /run/luma.ready /run/luma.sock
+/bin/luma --display >/run/luma.log 2>&1 &
+child=$!
+trap 'kill "$child" 2>/dev/null; wait "$child"; exit 0' TERM INT
+i=0
+while [ ! -f /run/luma.ready ] && kill -0 "$child" 2>/dev/null && [ "$i" -lt 50 ]; do
+ sleep 1
+ i=$((i+1))
+done
+if [ ! -f /run/luma.ready ]; then
+ kill -KILL "$child" 2>/dev/null
+ wait "$child"
+ stock 'did not initialize'
+fi
+miss=0
+while kill -0 "$child" 2>/dev/null; do
+ sleep 20
+ if /bin/luma-rpc /status >/dev/null 2>&1; then miss=0; else miss=$((miss+1)); fi
+ if [ "$miss" -ge 3 ]; then kill -KILL "$child" 2>/dev/null; break; fi
+done
+wait "$child"
+stock 'app stopped'

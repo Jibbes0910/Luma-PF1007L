@@ -1,0 +1,6 @@
+#!/bin/sh
+umask 077
+until test -s /card/hostkey; do sleep 5; done
+cp /card/hostkey /run/hostkey
+chmod 600 /run/hostkey
+exec /bin/dropbear -F -E -s -j -k -I 600 -T 3 -p 0.0.0.0:22 -P /run/dropbear.pid -r /run/hostkey

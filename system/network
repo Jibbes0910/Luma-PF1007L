@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+umask 077
+if ! test -s /card/wifi.conf; then echo 'Wi-Fi unconfigured' >/run/status; sleep 60; exit 0; fi
+if ! test -d /sys/module/aic8800_bsp; then insmod /lib/modules/aic8800_bsp.ko; fi
+while ! test -d /sys/module/aic8800_fdrv; do
+ if ls /sys/bus/sdio/devices/*:1 >/dev/null 2>&1 && insmod /lib/modules/aic8800_fdrv.ko; then break; fi
+ echo 'Waiting for Wi-Fi hardware' >/run/status
+ sleep 6
+done
+until test -d /sys/class/net/wlan0; do sleep 1; done
+ip link set wlan0 up
+echo 'Joining Wi-Fi' >/run/status
+exec wpa_supplicant -D nl80211 -i wlan0 -c /card/wifi.conf

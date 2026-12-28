@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+case "$1" in
+ deconfig) ip -4 addr flush dev "$interface";;
+ bound|renew)
+  case "$ip" in 192.168.*|10.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) exit 1;; esac
+  case "$mask" in 1[6-9]|2[0-9]|30) ;; *) exit 1;; esac
+  if ! ip -4 addr show dev "$interface" | grep -q "inet $ip/$mask "; then
+   ip -4 addr flush dev "$interface"
+   ip addr add "$ip/$mask" dev "$interface"
+  fi
+  # Outbound DNS and HTTPS, using only DHCP-provided IPv4 addresses.
+  gw=${router%% *}
+  case "$gw" in ''|*[!0-9.]*) exit 1 ;; esac
+  ip -4 route replace default via "$gw" dev "$interface"
+  : >/run/resolv.new
+  for ns in ${dns:-$gw}; do
+   case "$ns" in ''|*[!0-9.]*) continue ;; esac
+   printf 'nameserver %s\n' "$ns" >>/run/resolv.new
+  done
+  cp /run/resolv.new /etc/resolv.conf
+  echo "$gw" >/run/gateway
+  echo "Wi-Fi   /   $ip" >/run/status
+  echo "Frame address $ip/$mask"
+  ;;
+esac

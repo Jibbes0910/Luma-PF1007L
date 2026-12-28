@@ -1,0 +1,8 @@
+::sysinit:/start
+::respawn:/bin/forecast
+::respawn:/network
+::respawn:/dhcp
+::respawn:/sshserver
+::respawn:/bin/slideshow --display
+::shutdown:/bin/sync
+::shutdown:/bin/umount /photos

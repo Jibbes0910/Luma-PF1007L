@@ -1,0 +1,17 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts -o mode=620
+mount -t sysfs sysfs /sys
+mount -t proc proc /proc
+mount -t tmpfs -o mode=755,size=16m tmpfs /run
+hostname pf1007l
+ip link set lo up
+until mount -t vfat -o ro,nosuid,nodev,noexec,umask=077 /dev/mmcblk0p1 /card; do sleep 1; done
+echo 'Read-only boot volume mounted'
+if mount -t vfat -o rw,nosuid,nodev,noexec,utf8,umask=077,flush /dev/mmcblk0p2 /photos; then
+ mkdir -p /photos/Photos
+ echo 'Photo volume mounted'
+fi
+echo 'Wi-Fi starting' >/run/status

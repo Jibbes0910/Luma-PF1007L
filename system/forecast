@@ -1,0 +1,10 @@
+#!/bin/sh
+while :; do
+ if [ ! -s /run/gateway ] || [ ! -e /bin/weather ] || [ -e /photos/.luma/weather-off ]; then sleep 30; continue; fi
+ if [ "$(date +%Y)" -lt 2026 ]; then
+  timeout 22 ntpd -nq -p "$(cat /run/gateway)" -p pool.ntp.org || :
+  hwclock -u -w || :
+ fi
+ if [ ! -s /card/weather.json ]; then sleep 3600; continue; fi
+ if /bin/weather >/run/weather.log 2>&1; then sleep 3600; else sleep 180; fi
+done

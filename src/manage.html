@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f4ed">
+<title>Luma · Manage albums</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4ed;color:#26221e;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:760px;margin:auto;padding:20px 16px 150px}header,.row,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}header b{font-size:30px;font-weight:550;letter-spacing:-1.6px}header i{color:#cd7137;font-style:normal}small,#count,footer{font-size:13px;color:#685e54}h1{font-size:34px;letter-spacing:-1.4px;margin:26px 0 15px;line-height:1.1}p{margin:0 0 18px}button,select{font:inherit;font-weight:550;border:none;background:#eae5dc;border-radius:22px;min-height:44px;padding:10px 15px;color:inherit;cursor:pointer}select{font-size:16px;width:100%;min-width:0;background:white;border:1px solid #ded8ce;border-radius:14px;padding-right:24px}button:disabled{opacity:.42}button:focus-visible,select:focus-visible{outline:3px solid #c57c3c}.quiet{background:none;color:#715640;padding:6px 8px;font-size:14px}.dark,button.active{background:#28241f;color:white}.red{background:#a83223;color:white}nav{justify-content:flex-start;background:#ebe6de;width:max-content;padding:4px;border-radius:28px;margin-bottom:16px}nav button{font-size:15px;min-height:38px;padding:6px 20px}#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0 14px}.tile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e6dfd4}.tile img{width:100%;height:100%;object-fit:cover;display:block}.tile .open{position:absolute;inset:0;border-radius:0;padding:0;background:transparent;font-size:12px}.mark{position:absolute;top:0;right:0;width:46px;height:46px;padding:0;display:grid;place-items:center;background:transparent}.mark:after{content:'';border:2px solid white;border-radius:50%;width:23px;height:23px;box-shadow:0 1px 5px #0005;background:#0002}.chosen .mark:after{content:'✓';background:#ffcf91;color:#332313;font-size:17px;font-weight:700}.chosen{outline:4px solid #ffbd74;outline-offset:-4px}.chosen img{opacity:.74}.actions{position:fixed;bottom:0;left:0;right:0;background:#fffdf9;border-top:1px solid #dacfc3;padding:14px max(16px,calc((100vw - 720px)/2)) calc(14px + env(safe-area-inset-bottom))}.actions button{font-size:15px}.actions b{font-size:15px}#notice{background:#fffaf0;border:1px solid #e4d7c6;padding:14px;border-radius:14px;margin-bottom:16px;overflow-wrap:anywhere}#notice:empty{display:none}#pager{font-size:14px}footer{margin-top:24px}dialog{border:none;border-radius:22px;max-width:min(94vw,560px);width:100%;padding:20px;background:#fffdf9;color:inherit}dialog::backdrop{background:#12100dd9}dialog h2{line-height:1.15;margin:6px 0 14px;letter-spacing:-.7px}#viewer{padding:10px;background:#171615;color:white}#full{width:100%;object-fit:contain;display:block;height:56vh;height:56dvh}#viewer button{background:#37322c;padding:8px 14px}#viewer #choose{background:#ffd096;color:#291d12}#caption{font-size:14px;overflow-wrap:anywhere;padding:10px 4px}#loading{text-align:center;padding:35px 0}#noPhotos{padding:42px 12px;text-align:center;color:#76685d}#sort{max-width:42%;font-size:14px}#page{width:auto;max-width:46%;font-size:14px}#grid.busy{pointer-events:none;opacity:.65}[hidden]{display:none!important}@media(min-width:570px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}}
+</style>
+<main><header><b>Luma<i>.</i></b><button id="leave" class="quiet" hidden>Sign out</button></header>
+<h1>Manage albums</h1>
+<div id="notice" role="status" aria-live="polite"></div><section id="login"><p>Sign in to browse the frame, move photos to Trash or restore them. Your phone’s photo library stays unchanged.</p><button id="enter" class="dark">Sign in to this frame</button></section>
+<section id="library" hidden>
+<nav><button id="live" class="active">Albums</button><button id="bin">Trash</button></nav>
+<div class="row"><select id="album" aria-label="Album"></select><select id="sort" aria-label="Sort"><option value="recent">Newest first</option><option value="early">Oldest first</option><option value="name">Filename</option></select></div>
+<div class="row"><span id="count"></span><button id="all" class="quiet">Select page</button></div>
+<div id="grid"></div><div id="noPhotos" hidden></div>
+<div id="pager" class="row"><button id="prev">Previous</button><select id="page" aria-label="Page"></select><button id="next">Next</button></div>
+<footer>Tap a photo for a larger view or the circle to select it. Trash keeps photos on the frame until you restore them. Sign out when finished.</footer>
+<div id="bar" class="actions" hidden><div><b id="total"></b><button class="quiet" id="clear">Clear</button></div><button id="apply" class="red">Move to Trash</button></div>
+</section>
+<dialog id="viewer"><div class="row"><button id="close">Close</button><button id="choose">Select</button></div><img id="full" alt=""><div id="caption"></div><div class="row"><button id="before">‹ Back</button><span id="position"></span><button id="after">Next ›</button></div></dialog>
+<dialog id="confirm"><h2 id="question"></h2><p id="reason"></p><div class="row"><button id="cancel">Cancel</button><button id="yes" class="red">Move to Trash</button></div></dialog>
+</main>
+<script>
+const $=id=>document.getElementById(id),size=24,chosen=new Set();
+let ticket=location.hash.slice(1),key=sessionStorage.getItem('manager')||'',items=[],filtered=[],trash=false,page=0,opened=-1,epoch=0,fullURL='',active=[],pending=Promise.resolve(),working=false;
+if(ticket)history.replaceState(null,'','/');
+const say=s=>$('notice').textContent=s;
+function rpc(path,body=null,token=key){
+ const call=async()=>{
+ const r=await fetch(path,{method:'POST',headers:{Authorization:'Bearer '+token},body,cache:'no-store',redirect:'error'});
+ if(!r.ok){if(r.status===403||r.status===404&&path==='/list')end();throw Error(r.status===403?'Scan a new Manage albums code.':(await r.text()).trim())}
+ return r;
+ };
+ const next=pending.then(call,call);pending=next.catch(()=>{});return next;
+}
+function clearFull(){opened=-1;if(fullURL)URL.revokeObjectURL(fullURL);fullURL='';$('full').removeAttribute('src')}
+function cleanup(){epoch++;active.forEach(u=>URL.revokeObjectURL(u));active=[];$('grid').replaceChildren();clearFull()}
+function end(){
+ key='';sessionStorage.removeItem('manager');cleanup();items=[];filtered=[];chosen.clear();
+ document.querySelectorAll('dialog[open]').forEach(x=>x.close());$('album').replaceChildren();$('library').hidden=$('login').hidden=$('leave').hidden=true;say('Signed out. Scan a new Manage albums code on the frame to reconnect.');
+}
+function failure(e){say(e.message||'Connection lost. Check the frame.');window.scrollTo(0,0)}
+async function load(reset=false){
+ const r=await rpc('/list');items=(await r.json())||[];
+ $('login').hidden=true;$('library').hidden=$('leave').hidden=false;
+ const last=$('album').value,albums=[...new Set(items.flatMap(v=>[v.album,...(v.also||[])]))].sort((a,b)=>a.localeCompare(b));
+ $('album').replaceChildren(...albums.map(a=>new Option(a,a)));
+ if(albums.includes(last))$('album').value=last;
+ render(reset);
+}
+async function enter(){
+ $('enter').disabled=true;
+ try{
+ if(ticket){const r=await(await rpc('/pair',null,ticket)).json();key=r.key;ticket='';sessionStorage.setItem('manager',key)}
+ if(!key){end();return}
+ say('');await load(true)
+ }catch(e){failure(e)}finally{$('enter').disabled=false}
+}
+function selectOne(v){
+ if(chosen.has(v.id))chosen.delete(v.id);else if(chosen.size<100)chosen.add(v.id);else{say('Choose up to 100 at once.');return}
+ refresh()
+}
+function refresh(){
+ $('bar').hidden=!chosen.size;$('total').textContent=chosen.size+' selected';
+ $('apply').textContent=trash?'Restore':'Move to Trash';$('apply').className=trash?'dark':'red';
+ for(const d of $('grid').children){const on=chosen.has(d.dataset.id);d.classList.toggle('chosen',on);d.lastChild.setAttribute('aria-pressed',String(on))}
+ $('all').textContent=[...$('grid').children].every(d=>chosen.has(d.dataset.id))?'Clear page':'Select page';
+ if(opened>=0)$('choose').textContent=chosen.has(filtered[opened].id)?'Deselect':'Select'
+}
+function render(reset){
+ if(reset){chosen.clear();page=0}
+ cleanup();const gen=epoch;
+ $('bin').classList.toggle('active',trash);$('live').classList.toggle('active',!trash);
+ $('album').hidden=trash;
+ filtered=items.filter(v=>v.trash===trash&&(trash||v.album===$('album').value||v.also?.includes($('album').value)));
+ const sort=$('sort').value;
+ filtered.sort((a,b)=>(sort==='name'?0:(!a.date- !b.date)||a.date.localeCompare(b.date)*(sort==='early'?1:-1))||a.name.localeCompare(b.name));
+ const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);
+ const photos=filtered.slice(page*size,(page+1)*size);
+ $('count').textContent=filtered.length.toLocaleString()+(filtered.length===1?' photo':' photos');$('all').hidden=!photos.length;
+ $('noPhotos').hidden=!!photos.length;$('noPhotos').textContent=trash?'Trash is empty.':'No photos here yet.';
+ $('pager').hidden=pages===1;$('page').replaceChildren(...Array.from({length:pages},(_,i)=>new Option((i+1)+' of '+pages,i)));$('page').value=page;
+ $('prev').disabled=page===0;$('next').disabled=page===pages-1;
+ const cells=photos.map((v,i)=>{
+ const d=document.createElement('div'),b=document.createElement('button'),c=document.createElement('button');
+ d.className='tile';d.dataset.id=v.id;b.className='open';b.setAttribute('aria-label','Open '+v.name);b.onclick=()=>view(page*size+i);
+ c.className='mark';c.setAttribute('aria-label','Select '+v.name);c.onclick=()=>selectOne(v);
+ d.append(b,c);$('grid').append(d);return b
+ });refresh();
+ (async()=>{for(const [i,v] of photos.entries()){
+ if(epoch!==gen)return;
+ try{const r=await rpc('/thumb?id='+v.id),blob=await r.blob();if(epoch!==gen)return;
+ const img=new Image();img.alt='';img.src=URL.createObjectURL(blob);active.push(img.src);cells[i].append(img)
+ }catch{cells[i].textContent='Unavailable'}
+ }})();
+}
+async function view(i){
+ if(i<0||i>=filtered.length)return;clearFull();opened=i;const v=filtered[i];
+ $('caption').textContent=[v.album,...(v.also||[]),v.date,v.name].filter(Boolean).join(' · ');
+ $('position').textContent=(i+1)+' / '+filtered.length;$('before').disabled=i===0;$('after').disabled=i===filtered.length-1;
+ if(!$('viewer').open)$('viewer').showModal();refresh();
+ try{const blob=await(await rpc('/detail?id='+v.id)).blob();if(opened===i&&filtered[i]===v){fullURL=URL.createObjectURL(blob);$('full').src=fullURL}}
+ catch{$('caption').textContent='Preview unavailable'}
+}
+$('viewer').onclose=clearFull;$('close').onclick=()=>$('viewer').close();$('choose').onclick=()=>selectOne(filtered[opened]);
+$('before').onclick=()=>view(opened-1);$('after').onclick=()=>view(opened+1);
+$('album').onchange=$('sort').onchange=()=>render(true);
+$('live').onclick=()=>{trash=false;say('');render(true)};$('bin').onclick=()=>{trash=true;say('');render(true)};
+function jump(p){page=p;render(false);window.scrollTo(0,0)}
+$('prev').onclick=()=>jump(page-1);$('next').onclick=()=>jump(page+1);$('page').onchange=()=>jump(+$('page').value);
+$('clear').onclick=()=>{chosen.clear();refresh()};
+$('all').onclick=()=>{const ids=[...$('grid').children].map(d=>d.dataset.id),all=ids.every(id=>chosen.has(id));for(const id of ids){if(all)chosen.delete(id);else if(chosen.size<100)chosen.add(id)}refresh()};
+$('apply').onclick=()=>{
+ const n=chosen.size+' photo'+(chosen.size===1?'':'s');
+ $('question').textContent=trash?'Restore '+n+'?':'Move '+n+' to Trash?';
+ $('reason').textContent=trash?'These will return to their original albums.':'These will disappear from the frame’s slideshow. Restore them from Trash at any time. Your originals in Photos are unaffected.';
+ if(!trash&&items.some(v=>chosen.has(v.id)&&v.also?.length))$('reason').textContent='Some photos belong to multiple albums. Moving them to Trash removes them from every album on the frame. Restore brings them back to all albums.';
+ $('yes').textContent=trash?'Restore':'Move to Trash';$('yes').className=trash?'dark':'red';$('confirm').showModal()
+};
+$('cancel').onclick=()=>$('confirm').close();
+$('yes').onclick=async()=>{
+ if(working)return;working=true;$('yes').disabled=true;
+ try{const n=chosen.size;const result=await(await rpc(trash?'/restore':'/trash',JSON.stringify([...chosen]))).json();
+ chosen.clear();await load();say(result.moved+' of '+n+(trash?' restored.':' moved to Trash.'));window.scrollTo(0,0)}
+ catch(e){failure(e)}finally{working=false;$('yes').disabled=false;$('confirm').close()}
+};
+$('leave').onclick=async()=>{try{await rpc('/logout')}catch{}end()};
+$('enter').onclick=enter;if(!ticket)enter();
+async function checkSession(){if(!key||document.hidden)return;try{await rpc('/ping')}catch{end()}}
+setInterval(checkSession,12000);document.addEventListener('visibilitychange',checkSession);
+window.addEventListener('pagehide',()=>{cleanup()});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+</script></html>
