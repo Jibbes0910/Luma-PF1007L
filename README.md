@@ -19,7 +19,9 @@ The build uses a removable-card bootloader configuration with the internal eMMC 
 
 ## Before you start on AiMOR
 
-**For the live ADB setup, set the ADB option in the AiMOR test app to “Is Open”.** Confirm your own computer is authorized with `adb devices`. The wizard reads the touchscreen module. It does not automatically request root. Some firmware versions restrict this read. See [ADB access and backup options](docs/hardware.md) before proceeding. If you have the matching firmware or a suitable backup already, you can build without connecting to Android.
+**To use the wizard’s ADB option, you must set ADB to “Is Open” in the AiMOR test app.** This guide intentionally omits the steps for accessing the test app.
+
+Confirm your own computer is authorized with `adb devices`. The wizard reads the touchscreen module. It does not automatically request root. Some firmware versions restrict this read. See [ADB access and backup options](docs/hardware.md) before proceeding. If you have the matching firmware or a suitable backup already, you can build without connecting to Android.
 
 ## Make your own card
 

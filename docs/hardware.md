@@ -6,7 +6,7 @@ The known configuration is an Allwinner A33 PF1007L with an 800 × 1280 JD9365DA
 
 ## ADB access and backup options
 
-1. On the original Android system, open the authorized AiMOR test app and set the ADB option to **“Is Open”**. Menu access varies by vendor firmware. Use the manufacturer’s access procedure for your frame.
+1. On the original Android system, you must set ADB to **“Is Open”** in the AiMOR test app before using the wizard’s ADB option. This guide intentionally omits the steps for accessing the test app.
 2. Install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) and make sure `adb` is on your PATH. For USB, use a data-capable cable and the frame’s data port. A charging cable alone will not work. If the frame does not boot reliably from computer power, stop and check its power requirements. If your firmware explicitly provides network debugging, use its displayed address and port with `adb connect FRAME_IP:PORT` on a trusted network. There is no assumed network port.
 3. Accept the authorization prompt if offered. Check the connection and permissions.
 
