@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# Keep the host-side firmware extraction directory writable with rootful Docker.
+mkdir -p out/net/lib/firmware
 docker run --rm --platform linux/arm/v7 -v "$PWD/out:/out" alpine:3.23 sh -ec '
 apk add --no-cache wpa_supplicant dropbear wireless-regdb tzdata ca-certificates
 mkdir -p /out/net/bin /out/net/lib/firmware /out/net/etc/ssl/certs

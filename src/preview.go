@@ -25,7 +25,7 @@ var samples = []sample{
 	{"Coast/05.jpg", "2023-06-14", "", 1500, 1000, 0, 1}, {"Coast/06.jpg", "2022-07-02", "", 1600, 1067, 1, 4},
 	{"High country/01.jpg", "2024-10-12", "Upper valley", 1600, 1067, 0, 5}, {"High country/02.jpg", "2024-10-12", "", 1000, 1500, 0, 0},
 	{"High country/03.jpg", "2021-06-14", "Upper valley", 1600, 1000, 0, 3}, {"High country/04.jpg", "2024-10-11", "", 1600, 1067, 0, 4},
-	{"High country/05.jpg", "2020-02-08", "", 1000, 1400, 0, 5}, {"High country/06.jpg", "2024-10-10", "", 1500, 1000, 0, 2},
+	{"High country/05.jpg", "2024-10-12", "", 1000, 1400, 0, 5}, {"High country/06.jpg", "2024-10-10", "", 1500, 1000, 0, 2},
 	{"Evening light/01.jpg", "2019-06-14", "", 1600, 1067, 2, 1}, {"Evening light/02.jpg", "2019-09-30", "The long dunes", 1600, 1000, 2, 0},
 	{"Evening light/03.jpg", "2019-09-30", "", 1000, 1500, 2, 1}, {"Evening light/04.jpg", "2019-09-29", "", 1500, 1000, 2, 3},
 	{"Evening light/05.jpg", "2018-12-24", "", 1600, 1067, 2, 5}, {"Evening light/06.jpg", "", "", 1600, 1000, 1, 5},
@@ -181,7 +181,7 @@ func previewApp(root string, synthetic bool) *App {
 				p.Place = s.place
 			}
 		}
-		a.st.U.People = []Person{{ID: 1, Name: "Little One", Birth: "2018-03-02"}}
+		a.st.U.People = []Person{{ID: 1, Name: "Demo", Birth: "2018-01-01"}}
 	}
 	a.info = SysInfo{Status: "Wi-Fi   /   192.0.2.24", Addrs: []string{"192.0.2.24"}, Signal: "-52 dBm", SSH: true, SSHKnown: true, Mounted: true,
 		PhotosFree: 9 << 30, PhotosSize: 14 << 30, MemTotal: 1010000, MemFree: 702000, Self: 98000, Load: "0.31 on 4 cores", Temp: "46 °C",
@@ -292,7 +292,15 @@ func (a *App) shots() []shot {
 			}
 		}},
 		{"player-portrait-blur", func() { show(true, 0, plain) }},
-		{"player-pair", func() { show(true, 0, func(s *Settings) { s.Layout = "pair" }) }},
+		{"player-pair", func() {
+			show(true, 0, func(s *Settings) { s.Layout = "pair"; s.Ages = false })
+			// Two invented scenes from the same album and day exercise smart matching.
+			x, y := a.lib.byRel["High country/02.jpg"], a.lib.byRel["High country/05.jpg"]
+			if x != nil && y != nil && x.portrait() && y.portrait() {
+				a.pl.Start([]*Photo{x, y}, x)
+				a.target = a.pl.Next()
+			}
+		}},
 		{"player-mosaic", func() { show(false, 3, func(s *Settings) { s.Layout = "mosaic" }) }},
 		{"player-zoomed", func() { show(false, 0, plain); a.zoom.s, a.zoom.x, a.zoom.y = 2.4, 560, 380; a.controls = true }},
 		{"player-hidden-undo", func() { show(false, 1, plain); a.say("Photo hidden", "Undo", func() {}); a.controls = true }},
@@ -340,7 +348,7 @@ func (a *App) shots() []shot {
 		{"memories-today", page(scMemories, 0)}, {"memories-timeline", page(scMemories, 1)}, {"memories-timeline-light", pageLight(scMemories, 1)},
 		{"memories-highlights", page(scMemories, 2)}, {"memories-family", page(scMemories, 3)},
 		{"memories-growing-up", func() { page(scMemories, 3)(); a.open(Source{Kind: "person", Name: "1"}) }},
-		{"memories-edit-person", func() { page(scMemories, 3)(); a.editPerson(Person{ID: 1, Name: "Little One", Birth: "2018-03-02"}) }},
+		{"memories-edit-person", func() { page(scMemories, 3)(); a.editPerson(Person{ID: 1, Name: "Demo", Birth: "2018-01-01"}) }},
 		{"memories-collections-empty", func() { page(scMemories, 4)(); a.st.U.Collections = nil }},
 		{"memories-collections", func() {
 			page(scMemories, 4)()

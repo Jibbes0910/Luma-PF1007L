@@ -29,3 +29,10 @@ Open out/demo to see generated PNGs. The app tests run under Linux. The build al
 Install qemu-system-arm. Choose a 512 MiB image in setup.py for this test. From the resulting private directory run `bash /path/to/Luma-PF1007L/build/test-boot.sh`. The test copies the image, substitutes the Orange Pi PC emulator bootloader and device tree, disables networking and checks both mounts and launcher startup. It cannot validate real PF1007L display, touch, sensors, power or Wi-Fi.
 
 Before reporting an issue, remove personal filenames, device identifiers, network addresses and locations from logs. Never attach card images, firmware files, Wi-Fi profiles, QR codes, private keys or raw backups.
+
+
+## Build caches and local diagnostics
+
+The kernel and Wi-Fi builds share the Docker volume `luma-pf1007l-linux-7210`. Do not run two builds against it concurrently. A marker inside the volume skips kernel extraction and patching on subsequent builds. When changing source revisions or patches, use a fresh Docker environment or remove only that disposable volume after all builds finish. The builder also reuses locally tagged `pf1007l-uboot-build` and `pf1007l-pack` images. Use a clean Docker environment when checking a release from scratch.
+
+The local `luma-rpc` client communicates with the GUI over /run/luma.sock. The launcher checks /status. Administrators with shell access can also list albums, obtain a screen preview or send control actions. These diagnostics do not open a TCP listener. Output can include private filenames or photographs.

@@ -86,7 +86,8 @@ def ssh():
     run("docker", "run", "--rm", "--platform", "linux/arm/v7", "-v",
         f"{Path.cwd()}/server:/server", "alpine:3.23", "sh", "-ec",
         "apk add --no-cache dropbear >/dev/null; umask 077; "
-        "dropbearkey -t ed25519 -f /server/hostkey > /server/public")
+        "dropbearkey -t ed25519 -f /server/hostkey > /server/public; "
+        'chown "$(stat -c %u:%g /server)" /server/public /server/hostkey')
     pub = next(s for s in Path("server/public").read_text().splitlines() if s.startswith("ssh-ed25519 "))
     Path("keys/known_hosts").write_text("luma-frame " + " ".join(pub.split()[:2]) + "\n")
     shutil.copyfile("server/hostkey", "input/hostkey")
